@@ -20,6 +20,7 @@ from .system import System, get_system
 log = logging.getLogger(__name__)
 
 LOCKOUT_AFTER, LOCKOUT_SECONDS = 5, 30
+NEW_BUTTON_SECONDS = 10  # at most one answer to old buttons in this time
 CAMERA_GAP_SECONDS = 10  # a longer gap while armed is worth telling the owner
 
 
@@ -76,6 +77,7 @@ class Station:
         self._pin_hash = ""
         self._wrong, self._locked_until = 0, 0.0
         self._off = _off_alert()
+        self._next_new_button = 0.0
         self.watch = PhoneWatch(self.system, cfg.arm.bluetooth_phone, cfg.arm.away_seconds,
                                 self._phone_left, self._bluetooth_failed)
         self._hotkey = self._start_hotkey(cfg.arm.hotkey)
@@ -158,9 +160,18 @@ class Station:
                                   "The laptop cannot use Bluetooth. Arm it yourself."))
 
     def _on_phone(self, message: str) -> None:
-        if hmac.compare_digest(message.strip().encode(), f"arm {self._off.token}".encode()):
+        action, _, token = message.strip().partition(" ")
+        if action != "arm":
+            return
+        if hmac.compare_digest(token.encode(), self._off.token.encode()):
             log.info("Arming from the phone")
             self.arm()
+        elif self.status.state == "off" and time.monotonic() >= self._next_new_button:
+            # Without an answer, the owner could walk away believing that the laptop is guarded.
+            log.info("An old Arm button was tapped; sending a new one")
+            self._next_new_button = time.monotonic() + NEW_BUTTON_SECONDS
+            self._notifier.send(replace(self._off, title="Not armed: that button was too old",
+                                        text="Tap Arm on this message instead."))
 
     # --- the station thread ----------------------------------------------------------
 

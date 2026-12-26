@@ -5,4 +5,4 @@ import os
 os.environ.setdefault("GLOG_minloglevel", "2")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
-__version__ = "2.1.1"
+__version__ = "2.1.2"

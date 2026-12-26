@@ -116,6 +116,29 @@ def test_the_arm_button_on_the_phone_works_once(make):
     assert station.status.state == "off"
 
 
+def test_an_old_arm_button_brings_a_new_one_that_works(make):
+    station = make()
+    alerts = station.service.alerts
+    until(lambda: len(alerts) == 1)
+    station.service.commands.put("arm " + "0" * 32)
+    station.service.commands.put("arm " + "0" * 32)  # tapped twice, answered once
+    until(lambda: len(alerts) == 2)
+    time.sleep(0.3)
+    assert len(alerts) == 2 and station.status.state == "off"
+    assert "Not armed" in alerts[1].title
+    station.service.commands.put(alerts[1].buttons[0][1])
+    armed(station)
+
+
+def test_other_old_buttons_get_no_answer(make):
+    station = make()
+    until(lambda: len(station.service.alerts) == 1)
+    for message in ("disarm old", "picture old", "hello", ""):
+        station.service.commands.put(message)
+    time.sleep(0.3)
+    assert len(station.service.alerts) == 1 and station.status.state == "off"
+
+
 def test_cancelling_the_countdown(make):
     station = make(countdown=20)
     station.arm()

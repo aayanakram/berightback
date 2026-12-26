@@ -131,7 +131,7 @@ Tests: `python -m pip install pytest`, then `python -m pytest` (on Linux without
 `xvfb-run python -m pytest`).
 
 GitHub Actions tests every push on Windows, builds `BeRightBackSetup.exe`, installs it and starts it.
-The installer is attached to each run. Pushing a tag such as `v2.1.1` prepares a draft release; set the
+The installer is attached to each run. Pushing a tag such as `v2.1.2` prepares a draft release; set the
 same number in `laptop_guard/__init__.py` first.
 
 | File | Job |
