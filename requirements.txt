@@ -1,0 +1,11 @@
+# Python 3.12 (3.10 to 3.12 work; 3.13 and later do not, see docs/DETAILS.md).
+mediapipe==0.10.21      # newer releases send usage metrics to Google and cannot be told not to
+numpy<2                 # required by mediapipe 0.10.21
+opencv-contrib-python==4.11.0.86
+PyYAML>=6.0
+requests>=2.31
+psutil>=5.9
+pystray>=0.19.5         # tray icon only
+pynput>=1.7.7           # global hotkey only
+customtkinter>=6.0,<7   # the app window
+segno>=1.6              # QR codes for connecting the phone

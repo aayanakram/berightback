@@ -1,0 +1,12 @@
+# Private: your PIN, phone topic, pictures and logs
+/config.yaml
+/media/
+/logs/
+
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+.pytest_cache/
+/build/
+/dist/

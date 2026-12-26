@@ -1,0 +1,71 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write  # only used to attach the installer to a release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # pip-licenses 6.0 crashes on packages that come without a licence file
+      - run: python -m pip install -r requirements.txt pytest pyinstaller pip-licenses==5.5.5
+      - run: python -m pytest -q
+      - name: Build the app
+        run: python -m PyInstaller --noconfirm packaging/laptop_guard.spec
+      - name: Add the licences of the libraries inside
+        run: pip-licenses --with-license-file --no-license-path --format=plain-vertical --output-file dist/BeRightBack/THIRD-PARTY-LICENSES.txt
+      - name: Add the app's own licence
+        run: Copy-Item LICENSE dist/BeRightBack/LICENSE.txt
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          $version = python -c "import laptop_guard; print(laptop_guard.__version__)"
+          & $iscc "/DVersion=$version" packaging\installer.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Install it like a user, and start it
+        shell: pwsh
+        run: |
+          Start-Process dist\BeRightBackSetup.exe "/VERYSILENT /CURRENTUSER /TASKS=desktop" -Wait
+          $app = "$env:LOCALAPPDATA\Programs\Be Right Back\BeRightBack.exe"
+          $test = Start-Process $app selftest -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\Be Right Back\logs\guard.log"
+          if ($test.ExitCode) { exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Be Right Back\LICENSE.txt")) { exit 1 }
+          Start-Process $app
+          Start-Sleep 20
+          if (-not (Get-Process BeRightBack -ErrorAction SilentlyContinue)) { echo "It closed by itself"; exit 1 }
+          python -c "from PIL import ImageGrab; ImageGrab.grab().save('dist/screen.png')"
+          Get-Content "$env:LOCALAPPDATA\Be Right Back\logs\guard.log"
+          Stop-Process -Name BeRightBack
+          Start-Process "$env:LOCALAPPDATA\Programs\Be Right Back\unins000.exe" /VERYSILENT -Wait
+          Start-Sleep 5
+          if (Test-Path $app) { echo "The uninstaller left the app"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeRightBackSetup
+          path: dist/BeRightBackSetup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen
+          path: dist/screen.png
+      - name: Prepare a release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/BeRightBackSetup.exe --draft --generate-notes

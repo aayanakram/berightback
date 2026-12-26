@@ -1,0 +1,75 @@
+# Be Right Back settings. The app writes this file; most settings are easier to change there.
+# Changes made here count from the next time you arm.
+# It holds secrets (topic name, bot token), so do not share it or commit it.
+
+camera:
+  source: 0                 # 0 = built-in webcam; 1, 2... = other cameras; or a video file path
+  backend: auto             # auto, dshow, msmf (Windows) or v4l2 (Linux)
+  width: 640
+  height: 480
+  process_fps: 5            # frames analysed per second
+  lost_after_seconds: 5     # no picture for this long = camera lost, alert and keep retrying
+
+detection:
+  min_confidence: 0.5       # how sure the face detector must be (0 to 1)
+  min_face_width: 0.08      # face box width / picture width; 0.08 is very roughly 1.3 m away
+  max_yaw_deg: 25           # left/right head turn that still counts as facing the laptop
+  max_pitch_deg: 25         # up/down head tilt that still counts
+  pitch_offset_deg: 0       # added to pitch; tune it if looking at the screen does not read near 0
+  look_seconds: 1.5         # must look for longer than this
+  gap_seconds: 0.5          # a look survives this long without being seen (blink, blur)
+  stay_seconds: 5           # looks must add up to this before you get an alert; 0 = alert at once
+  visit_gap_seconds: 30     # after this long without a look, the next one counts as a new visit
+  repeat_seconds: 300       # a visit sends one alert, then one reminder each time this long passes
+  max_faces: 4              # nearest faces analysed in each frame
+
+motion:                     # carry-off detection: the whole camera view shifts
+  min_shift: 0.05           # part of the picture width it must shift by; raise it if table bumps alert
+
+triggers:                   # turn any trigger off with false
+  looking: true
+  moved: true               # laptop moved or carried off
+  input: true               # keyboard, mouse or touchpad
+  charger: true
+  lid: true
+  sleep: true
+  usb: true                 # USB device plugged in or removed
+  camera_lost: true
+  wrong_pin: true           # three wrong PINs in a row
+
+arm:
+  countdown_seconds: 3
+  lock_screen: true
+  input_settle_seconds: 3   # ignore input for this long after locking
+  keep_awake: true          # ask the system not to sleep while armed
+  hotkey: "<ctrl>+<alt>+g"  # arms while the app is running, also from the tray
+  bluetooth_phone: ""       # set from the Settings page; arms when this phone leaves
+  away_seconds: 15          # without an answer from the phone, and without anyone using the laptop
+  pin_hash: ""              # written by the app
+
+alerts:
+  service: ntfy             # ntfy, telegram or none
+  send_snapshot: true       # false = text only, so no picture leaves the laptop
+  cooldown_seconds: 60      # minimum gap between repeated "moved" or "input" alerts
+  silence_alert: true       # ntfy only: tells you when the laptop itself goes silent
+  silence_minutes: 5        # the alert arrives this long after the last sign of life
+  checkin_minutes: 2        # each sign of life is 1 of ntfy's 250 free messages a day
+  ntfy:
+    server: https://ntfy.sh
+    topic: ""               # written by the app; anyone who knows it can read alerts
+    access_token: ""        # optional: from a free ntfy account, for a message limit of your own
+  telegram:
+    bot_token: ""
+    chat_id: ""
+
+alarm:
+  enabled: false            # off by default: this is a library
+  delay_seconds: 10         # time to disarm before the sound starts
+  duration_seconds: 60
+  triggers: [looking, moved, input, charger, lid, sleep, usb, camera_lost, wrong_pin]
+
+storage:
+  media_dir: media          # relative to this file
+  log_file: logs/guard.log  # relative to this file
+  clip_seconds: 5           # half before and half after the event
+  keep_days: 7
