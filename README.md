@@ -3,6 +3,8 @@
 Leave your laptop on the library table. Your phone tells you when someone looks at it, touches it or
 takes it, with a picture.
 
+![The app when it is off, armed, and after you come back](docs/screens.png)
+
 For Windows 10 and 11. You need a webcam, a phone (iPhone or Android) and an internet connection. Free,
 with no account.
 
